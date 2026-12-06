@@ -31,13 +31,21 @@ jobs:
       - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Install ffmpeg and Arabic fonts
+      - name: Install ffmpeg
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg fonts-kacst fonts-amiri fonts-noto-core fonts-dejavu-core
-          fc-cache -f >/dev/null 2>&1
+          sudo apt-get install -y -qq ffmpeg
           ffmpeg -version | head -1
-          fc-match -f '%{file}\n' 'KacstOne' | head -1
+
+      - name: Install Arabic fonts (best effort)
+        run: |
+          for p in fonts-noto-core fonts-dejavu-core fonts-kacst fonts-hosny-amiri; do
+            echo "-- $p"
+            sudo apt-get install -y -qq "$p" || echo "skip $p"
+          done
+          fc-cache -f >/dev/null 2>&1 || true
+          echo "arabic font: $(fc-match -f '%{file}' 'Noto Naskh Arabic' 2>/dev/null)"
+          echo "kacst font: $(fc-match -f '%{file}' 'KacstOne' 2>/dev/null)"
 
       - name: Install Python tools in a venv
         run: |
@@ -45,7 +53,7 @@ jobs:
           ./.venv/bin/python -m pip install --upgrade pip -q
           ./.venv/bin/python -m pip install -q edge-tts pillow arabic-reshaper python-bidi
           echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-          ./.venv/bin/edge-tts --list-voices | grep -i 'ar-EG' | head -3
+          ./.venv/bin/edge-tts --list-voices | grep -i 'ar-EG' | head -3 || true
 
       - name: Build video
         env:
