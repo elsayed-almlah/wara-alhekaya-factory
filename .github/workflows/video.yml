@@ -18,6 +18,10 @@ on:
         description: "short name for the release tag and file"
         type: string
         default: "short"
+      audio:
+        description: "folder of ready wavs (s01..sNN) - skips the tts step"
+        type: string
+        default: ""
 permissions:
   contents: write
 jobs:
@@ -40,7 +44,7 @@ jobs:
           ffmpeg -version | head -1
 
       - name: python packages
-        run: python3 -m pip install -q edge-tts==7.4.2 pillow numpy
+        run: python3 -m pip install -q pillow numpy
 
       - name: episode inputs
         env:
@@ -62,19 +66,76 @@ jobs:
           IMAGE_COUNT: ${{ inputs.image_count || '8' }}
         run: python3 fetch_images.py
 
-      - name: tts
+      - name: restore tts quota counter
+        if: ${{ inputs.audio == '' }}
+        uses: actions/cache@v4
+        with:
+          path: pipeline/quota_state.json
+          key: tts-quota-${{ github.run_id }}
+          restore-keys: tts-quota-
+
+      - name: audio from the repo
+        if: ${{ inputs.audio != '' }}
+        env:
+          IN_AUDIO: ${{ inputs.audio }}
         run: |
-          for i in 1 2 3 4 5 6; do
-            python3 tts.py && break
-            echo "tts pass $i failed, retrying"; sleep 15
-          done
+          set -e
+          mkdir -p build/tts
+          python3 - "$GITHUB_WORKSPACE/$IN_AUDIO" <<'PY'
+          import glob, json, os, shutil, sys
+          src = sys.argv[1]
+          files = sorted(glob.glob(os.path.join(src, "*.wav")))
+          n = len(json.load(open("script.json"))["sentences"])
+          if len(files) != n:
+              sys.exit("audio: %d wavs in %s but the script has %d sentences" % (len(files), src, n))
+          for i, f in enumerate(files, 1):
+              shutil.copyfile(f, "build/tts/s%02d.wav" % i)
+          print("copied", len(files), "wavs from", src)
+          PY
+
+      - name: tts (Gemini Charon, ar-EG)
+        if: ${{ inputs.audio == '' }}
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+        run: |
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::no audio input and no GEMINI_API_KEY secret - nothing to speak with"
+            exit 1
+          fi
+          python3 tts_gemini.py --script script.json --config tts_gemini.json
+          python3 - <<'PY'
+          import json, os, shutil, sys
+          n = len(json.load(open("script.json"))["sentences"])
+          os.makedirs("build/tts", exist_ok=True)
+          got = 0
+          for i in range(1, n + 1):
+              src = "audio/s%03d.wav" % i
+              if os.path.exists(src):
+                  shutil.copyfile(src, "build/tts/s%02d.wav" % i)
+                  got += 1
+          print("gemini wavs", got, "of", n)
+          sys.exit(0 if got == n else 1)
+          PY
+
+      - name: check audio
+        run: |
           python3 - <<'PY'
           import glob, json, sys
           n = len(json.load(open("script.json"))["sentences"])
-          have = len(glob.glob("build/tts/*.wav"))
-          print("tts files", have, "of", n)
+          have = len(glob.glob("build/tts/s*.wav"))
+          print("audio", have, "of", n)
           sys.exit(0 if have == n else 1)
           PY
+
+      - name: tts report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: tts-report
+          path: |
+            pipeline/tts_report.md
+            pipeline/tts_report.json
+          if-no-files-found: ignore
 
       - name: timeline + scenes
         run: python3 build.py trim scenes
