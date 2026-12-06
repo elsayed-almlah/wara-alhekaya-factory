@@ -22,6 +22,11 @@ import edge_tts
 CFG = json.load(open("config.json", encoding="utf-8"))
 SCRIPT = json.load(open("script.json", encoding="utf-8"))
 
+# a new episode may set its own voice/rate/pitch in script.json
+for _k in ("voice", "rate", "pitch"):
+    if _k in SCRIPT:
+        CFG[_k] = SCRIPT[_k]
+
 VOICE = CFG["voice"]          # ar-EG-ShakirNeural
 RATE = CFG.get("rate", "-5%")  # slower reads better for history narration
 PITCH = CFG.get("pitch", "+0Hz")  # -2Hz = slightly deeper
