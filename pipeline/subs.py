@@ -17,6 +17,17 @@ import re
 CFG = json.load(open("config.json", encoding="utf-8"))
 TL = json.load(open("build/timeline.json", encoding="utf-8"))
 
+# a new episode is a new script.json: its own title/subtitle win over config.json
+try:
+    _S = json.load(open("script.json", encoding="utf-8"))
+except OSError:
+    _S = {}
+for _k in ("title", "subtitle", "endline", "channel"):
+    if _k in _S:
+        CFG[_k] = _S[_k]
+if "title" in _S and "subtitle" not in _S:
+    CFG["subtitle"] = ""
+
 W, H = CFG["w"], CFG["h"]
 INTRO, END = TL["intro"], TL["endcard"]
 TOTAL = TL["total"]
@@ -93,11 +104,14 @@ STYLES = [
     "0,0,0,0,100,100,0,0,1,3.0,2.0,5,60,60,0,1",
     "Style: End,Noto Kufi Arabic,86,&H005EB6D9,&H000000FF,&H00040C14,&HC0000000,"
     "0,0,0,0,100,100,0,0,1,3.6,2.2,5,60,60,0,1",
-    "Style: Small,Noto Naskh Arabic,30,&H00CEDAE2,&H000000FF,&H00040C14,&H88000000,"
-    "0,0,0,0,100,100,0,0,3,8,0,5,80,80,0,1",
+    "Style: Small,Noto Naskh Arabic,22,&H00CEDAE2,&H000000FF,&H00040C14,&H88000000,"
+    "0,0,0,0,100,100,0,0,1,1.2,0,5,80,80,0,1",
     # Latin only (credits) - keeps its own bidi context, so brackets stay put
-    "Style: Credit,Noto Sans,24,&H00CEDAE2,&H000000FF,&H00040C14,&H88000000,"
-    "0,0,0,0,100,100,0,0,3,8,0,5,60,60,0,1",
+    "Style: Credit,Noto Sans,20,&H00CEDAE2,&H000000FF,&H00040C14,&H88000000,"
+    "0,0,0,0,100,100,0,0,1,1.2,0,5,60,60,0,1",
+    # the black strip the credits sit on (last 8% of the frame)
+    "Style: Bar,Noto Sans,20,&H00000000,&H000000FF,&H00000000,&H00000000,"
+    "0,0,0,0,100,100,0,0,1,0,0,7,0,0,0,1",
 ]
 
 L = ["[Script Info]", "ScriptType: v4.00+", f"PlayResX: {W}", f"PlayResY: {H}",
@@ -133,12 +147,17 @@ L.append(f"Dialogue: 4,{ts(e0)},{ts(TOTAL)},End,,0,0,0,,"
          f"{{\\fad(400,300)\\pos(540,860)}}{CFG['channel']}")
 L.append(f"Dialogue: 4,{ts(e0 + 0.2)},{ts(TOTAL)},TitleSub,,0,0,0,,"
          f"{{\\fad(400,300)\\pos(540,990)}}{CFG.get('endline', '')}")
-L.append(f"Dialogue: 4,{ts(e0 + 0.35)},{ts(TOTAL)},Small,,0,0,0,,"
-         f"{{\\fad(500,300)\\pos(540,1428)}}الصور:")
-L.append(f"Dialogue: 4,{ts(e0 + 0.4)},{ts(TOTAL)},Credit,,0,0,0,,"
-         f"{{\\fad(500,300)\\pos(540,1476)}}The Metropolitan Museum of Art (CC0)")
-L.append(f"Dialogue: 4,{ts(e0 + 0.45)},{ts(TOTAL)},Credit,,0,0,0,,"
-         f"{{\\fad(500,300)\\pos(540,1516)}}"
+# the photo credits sit on a black strip in the last 8% of the frame
+BAR_Y = int(H * 0.92)
+L.append(f"Dialogue: 4,{ts(e0 + 0.3)},{ts(TOTAL)},Bar,,0,0,0,,"
+         f"{{\\an7\\pos(0,{BAR_Y})\\p1\\c&H000000&\\alpha&H66&\\fad(400,0)}}"
+         f"m 0 0 l {W} 0 l {W} {H - BAR_Y} l 0 {H - BAR_Y}")
+L.append(f"Dialogue: 5,{ts(e0 + 0.35)},{ts(TOTAL)},Small,,0,0,0,,"
+         f"{{\\fad(500,300)\\pos(540,{BAR_Y + 26})}}الصور:")
+L.append(f"Dialogue: 5,{ts(e0 + 0.4)},{ts(TOTAL)},Credit,,0,0,0,,"
+         f"{{\\fad(500,300)\\pos(540,{BAR_Y + 60})}}The Metropolitan Museum of Art (CC0)")
+L.append(f"Dialogue: 5,{ts(e0 + 0.45)},{ts(TOTAL)},Credit,,0,0,0,,"
+         f"{{\\fad(500,300)\\pos(540,{BAR_Y + 94})}}"
          f"Wikimedia Commons: V. Argenberg (CC BY 4.0) · Ismoon (CC BY-SA 4.0)")
 
 open("build/subs.ass", "w", encoding="utf-8").write("\n".join(L) + "\n")
