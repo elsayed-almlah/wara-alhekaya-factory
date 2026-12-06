@@ -1,6 +1,23 @@
 name: video
 on:
   workflow_dispatch:
+    inputs:
+      script:
+        description: "script json, path from the repo root"
+        type: string
+        default: "pipeline/script.json"
+      images:
+        description: "images.md list, path from the repo root"
+        type: string
+        default: "pipeline/images.md"
+      image_count:
+        description: "how many images to use"
+        type: string
+        default: "8"
+      slug:
+        description: "short name for the release tag and file"
+        type: string
+        default: "short"
 permissions:
   contents: write
 jobs:
@@ -25,22 +42,22 @@ jobs:
       - name: python packages
         run: python3 -m pip install -q edge-tts==7.4.2 pillow numpy
 
-      - name: download images
+      - name: episode inputs
+        env:
+          IN_SCRIPT: ${{ inputs.script || 'pipeline/script.json' }}
+          IN_IMAGES: ${{ inputs.images || 'pipeline/images.md' }}
         run: |
-          mkdir -p img/raw
-          UA="WaraAlHekayaFactory/1.0 (educational video)"
-          M="https://images.metmuseum.org/CRDImages"
-          W="https://upload.wikimedia.org/wikipedia/commons"
-          get() { curl -fsSL -A "$UA" --retry 4 --retry-delay 3 -o "img/raw/$1" "$2"; sleep 1; }
-          get met_544443_osiride.jpg     "$M/eg/original/DP-40127-001.jpg"
-          get met_544475_thut3sphinx.jpg "$M/eg/original/DP226277.jpg"
-          get met_544449_kneeling.jpg    "$M/eg/original/DP-44486-001.jpg"
-          get met_548307_head.jpg        "$M/eg/original/DP311577.jpg"
-          get met_260975_vok.jpg         "$M/ph/original/DP116369.jpg"
-          get met_544450_seated.jpg      "$M/eg/original/DP-24215-002.jpg"
-          get cm_temple_argenberg.jpg    "$W/thumb/0/00/Temple_of_Hatshepsut%2C_Deir_el-Bahari%2C_Luxor%2C_Egypt.jpg/1920px-Temple_of_Hatshepsut%2C_Deir_el-Bahari%2C_Luxor%2C_Egypt.jpg"
-          get cm_punt_relief.jpg         "$W/d/d6/Incense_trees_transport._Punt_relief._Mortuary_Temple_of_Hatshepsut%2C_Deir_el-Bahari.jpg"
-          ls -l img/raw
+          set -e
+          cp "$GITHUB_WORKSPACE/$IN_SCRIPT" script.json
+          cp "$GITHUB_WORKSPACE/$IN_IMAGES" images.md
+          echo "script: $IN_SCRIPT"
+          echo "images: $IN_IMAGES"
+          python3 -c "import json;d=json.load(open('script.json'));print('title:',d['title']);print('sentences:',len(d['sentences']))"
+
+      - name: download images
+        env:
+          IMAGE_COUNT: ${{ inputs.image_count || '8' }}
+        run: python3 fetch_images.py
 
       - name: tts
         run: |
@@ -48,7 +65,13 @@ jobs:
             python3 tts.py && break
             echo "tts pass $i failed, retrying"; sleep 15
           done
-          test "$(ls build/tts/*.wav 2>/dev/null | wc -l)" -eq 8
+          python3 - <<'PY'
+          import glob, json, sys
+          n = len(json.load(open("script.json"))["sentences"])
+          have = len(glob.glob("build/tts/*.wav"))
+          print("tts files", have, "of", n)
+          sys.exit(0 if have == n else 1)
+          PY
 
       - name: timeline + scenes
         run: python3 build.py trim scenes
@@ -56,7 +79,7 @@ jobs:
       - name: clips (two slices)
         run: |
           python3 build.py clips 0 5
-          python3 build.py clips 5 9
+          python3 build.py clips 5 99
 
       - name: concat + narration + music
         run: python3 build.py concat narration music
@@ -71,10 +94,12 @@ jobs:
         run: |
           ffprobe -v error -show_entries stream=codec_name,width,height -of csv=p=0 build/delivery_small.mp4
           python3 - <<'PY'
-          import subprocess,sys
-          d=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0','build/delivery_small.mp4']))
-          print('duration',d)
-          sys.exit(0 if 60<=d<=95 else 1)
+          import subprocess, sys
+          d = float(subprocess.check_output(['ffprobe', '-v', 'error', '-show_entries',
+                                             'format=duration', '-of', 'csv=p=0',
+                                             'build/delivery_small.mp4']))
+          print('duration', d)
+          sys.exit(0 if 40 <= d <= 120 else 1)
           PY
 
       - uses: actions/upload-artifact@v4
@@ -86,8 +111,9 @@ jobs:
         working-directory: .
         env:
           GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ inputs.slug || 'short' }}
         run: |
-          TAG="hatshepsut-${{ github.run_number }}"
-          cp pipeline/build/delivery_small.mp4 hatshepsut.mp4
-          gh release create "$TAG" hatshepsut.mp4 --title "Hatshepsut $TAG" --notes "auto build"
-          echo "https://github.com/${{ github.repository }}/releases/download/$TAG/hatshepsut.mp4"
+          TAG="${SLUG}-${{ github.run_number }}"
+          cp pipeline/build/delivery_small.mp4 "${SLUG}.mp4"
+          gh release create "$TAG" "${SLUG}.mp4" --title "$TAG" --notes "auto build ${{ github.sha }}"
+          echo "https://github.com/${{ github.repository }}/releases/download/$TAG/${SLUG}.mp4"
