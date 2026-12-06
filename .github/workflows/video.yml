@@ -1,72 +1,93 @@
-name: Video Factory
-
+name: video
 on:
   workflow_dispatch:
-    inputs:
-      episode:
-        description: 'Episode id used in the output file name (ASCII, e.g. test-001)'
-        required: true
-        default: 'test-001'
-      title:
-        description: 'Episode title (Arabic ok)'
-        required: false
-        default: 'اختبار مصنع الفيديو'
-      voice:
-        description: 'edge-tts voice'
-        required: false
-        default: 'ar-EG-SalmaNeural'
-      text:
-        description: 'Narration text (leave empty for the built-in test line)'
-        required: false
-        default: ''
-
 permissions:
-  contents: read
-
+  contents: write
 jobs:
   build:
     runs-on: ubuntu-latest
-    timeout-minutes: 30
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: pipeline
     steps:
-      - name: Checkout
-        uses: actions/checkout@v4
+      - uses: actions/checkout@v4
 
-      - name: Install ffmpeg
+      - name: system packages (ffmpeg + Noto fonts)
+        working-directory: .
         run: |
           sudo apt-get update -qq
-          sudo apt-get install -y -qq ffmpeg
+          sudo apt-get install -y -qq ffmpeg fonts-noto-core
+          fc-cache -f
+          ls /usr/share/fonts/truetype/noto | grep -E 'NotoNaskhArabic|NotoKufiArabic|NotoSans-Regular'
           ffmpeg -version | head -1
 
-      - name: Install Arabic fonts (best effort)
+      - name: python packages
+        run: python3 -m pip install -q edge-tts==7.4.2 pillow numpy
+
+      - name: download images
         run: |
-          for p in fonts-noto-core fonts-dejavu-core fonts-kacst fonts-hosny-amiri; do
-            echo "-- $p"
-            sudo apt-get install -y -qq "$p" || echo "skip $p"
+          mkdir -p img/raw
+          UA="WaraAlHekayaFactory/1.0 (educational video)"
+          M="https://images.metmuseum.org/CRDImages"
+          W="https://upload.wikimedia.org/wikipedia/commons"
+          get() { curl -fsSL -A "$UA" --retry 4 --retry-delay 3 -o "img/raw/$1" "$2"; sleep 1; }
+          get met_544443_osiride.jpg     "$M/eg/original/DP-40127-001.jpg"
+          get met_544475_thut3sphinx.jpg "$M/eg/original/DP226277.jpg"
+          get met_544449_kneeling.jpg    "$M/eg/original/DP-44486-001.jpg"
+          get met_548307_head.jpg        "$M/eg/original/DP311577.jpg"
+          get met_260975_vok.jpg         "$M/ph/original/DP116369.jpg"
+          get met_544450_seated.jpg      "$M/eg/original/DP-24215-002.jpg"
+          get cm_temple_argenberg.jpg    "$W/thumb/0/00/Temple_of_Hatshepsut%2C_Deir_el-Bahari%2C_Luxor%2C_Egypt.jpg/1920px-Temple_of_Hatshepsut%2C_Deir_el-Bahari%2C_Luxor%2C_Egypt.jpg"
+          get cm_punt_relief.jpg         "$W/d/d6/Incense_trees_transport._Punt_relief._Mortuary_Temple_of_Hatshepsut%2C_Deir_el-Bahari.jpg"
+          ls -l img/raw
+
+      - name: tts
+        run: |
+          for i in 1 2 3 4 5 6; do
+            python3 tts.py && break
+            echo "tts pass $i failed, retrying"; sleep 15
           done
-          fc-cache -f >/dev/null 2>&1 || true
-          echo "arabic font: $(fc-match -f '%{file}' 'Noto Naskh Arabic' 2>/dev/null)"
-          echo "kacst font: $(fc-match -f '%{file}' 'KacstOne' 2>/dev/null)"
+          test "$(ls build/tts/*.wav 2>/dev/null | wc -l)" -eq 8
 
-      - name: Install Python tools in a venv
+      - name: timeline + scenes
+        run: python3 build.py trim scenes
+
+      - name: clips (two slices)
         run: |
-          python3 -m venv "$PWD/.venv"
-          ./.venv/bin/python -m pip install --upgrade pip -q
-          ./.venv/bin/python -m pip install -q edge-tts pillow arabic-reshaper python-bidi
-          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
-          ./.venv/bin/edge-tts --list-voices | grep -i 'ar-EG' | head -3 || true
+          python3 build.py clips 0 5
+          python3 build.py clips 5 9
 
-      - name: Build video
-        env:
-          EPISODE: ${{ inputs.episode }}
-          TITLE: ${{ inputs.title }}
-          VOICE: ${{ inputs.voice }}
-          TEXT: ${{ inputs.text }}
-        run: bash scripts/build_video.sh
+      - name: concat + narration + music
+        run: python3 build.py concat narration music
 
-      - name: Upload MP4 artifact
-        uses: actions/upload-artifact@v4
+      - name: subtitles
+        run: python3 subs.py
+
+      - name: mix + final video
+        run: python3 build.py mix video
+
+      - name: sanity checks
+        run: |
+          ffprobe -v error -show_entries stream=codec_name,width,height -of csv=p=0 build/delivery_small.mp4
+          python3 - <<'PY'
+          import subprocess,sys
+          d=float(subprocess.check_output(['ffprobe','-v','error','-show_entries','format=duration','-of','csv=p=0','build/delivery_small.mp4']))
+          print('duration',d)
+          sys.exit(0 if 60<=d<=95 else 1)
+          PY
+
+      - uses: actions/upload-artifact@v4
         with:
-          name: video-${{ github.run_number }}
-          path: out/*.mp4
-          retention-days: 7
-          if-no-files-found: error
+          name: short
+          path: pipeline/build/delivery_small.mp4
+
+      - name: release with permanent download link
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="hatshepsut-${{ github.run_number }}"
+          cp pipeline/build/delivery_small.mp4 hatshepsut.mp4
+          gh release create "$TAG" hatshepsut.mp4 --title "Hatshepsut $TAG" --notes "auto build"
+          echo "https://github.com/${{ github.repository }}/releases/download/$TAG/hatshepsut.mp4"
