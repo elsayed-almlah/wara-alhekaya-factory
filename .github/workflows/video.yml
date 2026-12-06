@@ -1,0 +1,64 @@
+name: Video Factory
+
+on:
+  workflow_dispatch:
+    inputs:
+      episode:
+        description: 'Episode id used in the output file name (ASCII, e.g. test-001)'
+        required: true
+        default: 'test-001'
+      title:
+        description: 'Episode title (Arabic ok)'
+        required: false
+        default: 'اختبار مصنع الفيديو'
+      voice:
+        description: 'edge-tts voice'
+        required: false
+        default: 'ar-EG-SalmaNeural'
+      text:
+        description: 'Narration text (leave empty for the built-in test line)'
+        required: false
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Install ffmpeg and Arabic fonts
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y -qq ffmpeg fonts-kacst fonts-amiri fonts-noto-core fonts-dejavu-core
+          fc-cache -f >/dev/null 2>&1
+          ffmpeg -version | head -1
+          fc-match -f '%{file}\n' 'KacstOne' | head -1
+
+      - name: Install Python tools in a venv
+        run: |
+          python3 -m venv "$PWD/.venv"
+          ./.venv/bin/python -m pip install --upgrade pip -q
+          ./.venv/bin/python -m pip install -q edge-tts pillow arabic-reshaper python-bidi
+          echo "$PWD/.venv/bin" >> "$GITHUB_PATH"
+          ./.venv/bin/edge-tts --list-voices | grep -i 'ar-EG' | head -3
+
+      - name: Build video
+        env:
+          EPISODE: ${{ inputs.episode }}
+          TITLE: ${{ inputs.title }}
+          VOICE: ${{ inputs.voice }}
+          TEXT: ${{ inputs.text }}
+        run: bash scripts/build_video.sh
+
+      - name: Upload MP4 artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: video-${{ github.run_number }}
+          path: out/*.mp4
+          retention-days: 7
+          if-no-files-found: error
