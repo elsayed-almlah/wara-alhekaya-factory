@@ -1,0 +1,27 @@
+{
+  "title": "حتشبسوت",
+  "subtitle": "الملكة اللي لبست دقن",
+  "channel": "وراء الحكاية",
+  "endline": "حكاية كل يوم",
+  "voice": "ar-EG-ShakirNeural",
+  "rate": "-5%",
+  "pitch": "-2Hz",
+  "w": 1080,
+  "h": 1920,
+  "fps": 30,
+  "gap": 0.34,
+  "intro": 1.6,
+  "endcard": 3.2,
+  "music_volume": 0.16,
+  "loudnorm": "I=-16:TP=-1.5:LRA=11",
+  "scenes": [
+    {"img": "met_544443_osiride.jpg",     "layout": "cover", "motion": "zoom_out", "pan": "none"},
+    {"img": "met_544475_thut3sphinx.jpg", "layout": "frame", "motion": "zoom_in",  "pan": "left"},
+    {"img": "met_544449_kneeling.jpg",    "layout": "cover", "motion": "zoom_in",  "pan": "none"},
+    {"img": "cm_temple_argenberg.jpg",    "layout": "frame", "motion": "zoom_out", "pan": "right"},
+    {"img": "cm_punt_relief.jpg",         "layout": "frame", "motion": "zoom_in",  "pan": "none"},
+    {"img": "met_548307_head.jpg",        "layout": "cover", "motion": "zoom_in",  "pan": "none"},
+    {"img": "met_260975_vok.jpg",         "layout": "frame", "motion": "zoom_out", "pan": "left"},
+    {"img": "met_544450_seated.jpg",      "layout": "cover", "motion": "zoom_out", "pan": "none"}
+  ]
+}
