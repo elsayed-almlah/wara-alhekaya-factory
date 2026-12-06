@@ -18,6 +18,7 @@ Usage:  python3 build.py all
 """
 import json
 import os
+import re
 import subprocess
 import sys
 import wave
@@ -27,6 +28,15 @@ from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
 CFG = json.load(open("config.json", encoding="utf-8"))
 SCRIPT = json.load(open("script.json", encoding="utf-8"))
+
+# a new episode is a new script.json: anything it carries wins over config.json,
+# so config.json only holds the things that never change (size, voice, pacing)
+for _k in ("title", "subtitle", "endline", "channel", "voice", "rate", "pitch"):
+    if _k in SCRIPT:
+        CFG[_k] = SCRIPT[_k]
+if "title" in SCRIPT and "subtitle" not in SCRIPT:
+    CFG["subtitle"] = ""
+
 W, H, FPS = CFG["w"], CFG["h"], CFG["fps"]
 SR = 48000
 GAP, INTRO, END = CFG["gap"], CFG["intro"], CFG["endcard"]
@@ -42,6 +52,53 @@ def dur(path):
         ["ffprobe", "-v", "error", "-show_entries", "format=duration",
          "-of", "csv=p=0", path], capture_output=True, text=True, check=True
     ).stdout.strip())
+
+
+IMG_EXT = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def image_order():
+    """the images in img/raw, in the order images.md lists them."""
+    if not os.path.isdir("img/raw"):
+        return []
+    files = sorted(f for f in os.listdir("img/raw") if f.lower().endswith(IMG_EXT))
+    order = []
+    if os.path.exists("images.md"):
+        for line in open("images.md", encoding="utf-8"):
+            m = re.search(r"([\w.\-]+\.(?:jpg|jpeg|png|webp))", line)
+            if m and m.group(1) in files and m.group(1) not in order:
+                order.append(m.group(1))
+    return order + [f for f in files if f not in order]
+
+
+def scene_specs():
+    """config.json may carry an explicit scene list (it must then match the
+    sentence count). Otherwise: one scene per sentence, images cycled in order,
+    so a new episode needs nothing but script.json and the images."""
+    n = len(SCRIPT["sentences"])
+    sp = CFG.get("scenes") or []
+    if len(sp) == n:
+        return sp
+    imgs = image_order()
+    if not imgs:
+        return sp
+    layouts = ["cover", "frame"]
+    motions = ["zoom_in", "zoom_out"]
+    pans = ["none", "left", "none", "right"]
+    out = [{"img": imgs[i % len(imgs)], "layout": layouts[i % 2],
+            "motion": motions[i % 2], "pan": pans[i % 4]} for i in range(n)]
+    print(f"  auto scenes: {n} sentences over {len(imgs)} images")
+    return out
+
+
+_SCENES = None
+
+
+def scenes():
+    global _SCENES
+    if _SCENES is None:
+        _SCENES = scene_specs()
+    return _SCENES
 
 
 # ---------------------------------------------------------------- timeline
@@ -146,7 +203,7 @@ def _scene(src, dst, layout):
 
 def step_scenes():
     os.makedirs("build/scenes", exist_ok=True)
-    for i, s in enumerate(CFG["scenes"], 1):
+    for i, s in enumerate(scenes(), 1):
         _scene(f"img/raw/{s['img']}", f"build/scenes/scene{i:02d}.jpg", s["layout"])
         print(f"  scene{i:02d} {s['img']} ({s['layout']})")
     # the intro plate: dark card with a thin gold frame
@@ -190,7 +247,7 @@ def step_clips(a=0, b=None):
     tl = json.load(open("build/timeline.json"))
     jobs = [("build/scenes/intro.jpg", tl["intro"], "build/clips/c00.mp4",
              "zoom_in", "none")]
-    for i, s in enumerate(CFG["scenes"]):
+    for i, s in enumerate(scenes()):
         jobs.append((f"build/scenes/scene{i+1:02d}.jpg", tl["scene_durs"][i],
                      f"build/clips/c{i+1:02d}.mp4", s["motion"], s["pan"]))
     os.makedirs("build/clips", exist_ok=True)
