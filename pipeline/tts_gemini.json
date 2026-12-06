@@ -1,0 +1,23 @@
+{
+  "model": "gemini-3.8-flash-lite-tts",
+  "voice": "Charon",
+  "language_code": "ar-EG",
+  "output_dir": "audio",
+  "sample_rate": 48000,
+  "max_chars_per_request": 1200,
+  "silence_gap_ms": 250,
+  "min_seconds_between_requests": 12,
+  "api_key_env": "GEMINI_API_KEY",
+  "report_path": "tts_report.json",
+  "quality_gate": {
+    "enabled": true,
+    "transcribe_model": "gemini-3.5-transcribe",
+    "max_word_errors": 0,
+    "retries": 1
+  },
+  "quota": {
+    "daily_limit_per_model": 10,
+    "state_file": "quota_state.json",
+    "timezone": "Africa/Cairo"
+  }
+}
