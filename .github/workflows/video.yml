@@ -48,8 +48,11 @@ jobs:
           IN_IMAGES: ${{ inputs.images || 'pipeline/images.md' }}
         run: |
           set -e
-          cp "$GITHUB_WORKSPACE/$IN_SCRIPT" script.json
-          cp "$GITHUB_WORKSPACE/$IN_IMAGES" images.md
+          # the defaults already live in pipeline/, so copying them onto
+          # themselves fails - only copy when the input points elsewhere
+          same() { [ "$(readlink -f "$1")" = "$(readlink -f "$2")" ]; }
+          same "$GITHUB_WORKSPACE/$IN_SCRIPT" script.json || cp "$GITHUB_WORKSPACE/$IN_SCRIPT" script.json
+          same "$GITHUB_WORKSPACE/$IN_IMAGES" images.md || cp "$GITHUB_WORKSPACE/$IN_IMAGES" images.md
           echo "script: $IN_SCRIPT"
           echo "images: $IN_IMAGES"
           python3 -c "import json;d=json.load(open('script.json'));print('title:',d['title']);print('sentences:',len(d['sentences']))"
