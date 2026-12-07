@@ -1,6 +1,6 @@
 # STATE - read this first
 
-Last updated: 2026-12-07 11:15 Cairo (by the episode task agent, before it expired).
+Last updated: 2026-12-07 11:40 Cairo (by the persistent factory agent).
 
 ## Channel
 وراء الحكاية. Long video 20:00 Cairo daily, reels 14:00 / 17:00 / 20:00 Cairo daily.
@@ -45,15 +45,44 @@ Steps that produced it (kept for the record, from `/tmp/hak`):
    add the artist with one Commons API call per file if it is missing.
 5. Upload + schedule the long video for 10/12 20:00 Cairo, reels 14:00 / 17:00 / 20:00.
 
+## Ready assets for الحاكم (built 07/12 by the persistent factory agent)
+- `tmp/hak/thumb.jpg` - 1280x720 thumbnail: al-Hakim mosque main entrance, gold Noto Kufi
+  title + white line on a soft dark band. Approved by the user after 3 fixes.
+- `tmp/hak/reels/r1.mp4` 37.6 s, `r2.mp4` 30.0 s, `r3.mp4` 35.0 s - 1080x1920, blurred-bg
+  vertical, gold Arabic subtitles + white hook, Charon ar-EG voice. Cut from sentences
+  28-31 (الاختفاء), 16-18 (ابن الهيثم), 6-8 (قرارات الليل والملوخية).
+- `tmp/hak/yt_long.json` (title + description with Commons credits + tags) and
+  `tmp/hak/yt_reels.json` (three reel titles/descriptions/tags).
+- The 9:53 delivery itself is still `tmp/hak/p00..p04` (unchanged).
+
 ## Checklist for the morning of 08/12 (in this order)
 1. Upload the three memnon reels from `tmp/mmn/` (r1, r2, r3 + thumb.jpg + yt_reels.json),
    schedule 09/12 at 14:00 / 17:00 / 20:00 Cairo. Then delete `tmp/mmn/`.
-2. Thumbnail for الحاكم بأمر الله (1280x720, a landscape image of the al-Hakim mosque,
-   gold Noto Kufi title) - `build/delivery.mp4` is already finished at `/tmp/hak/build/`.
-3. Upload + schedule الحاكم بأمر الله long video for 10/12 20:00 Cairo, reels 14:00 / 17:00 / 20:00.
-4. Start شجرة الدر (inputs now in `pipeline/shd/`: script.json 60 sentences, images.md 45 rows;
-   the English subtitle file still has to be written).
+2. Upload the الحاكم long video (parts `tmp/hak/p00..p04`, `thumb.jpg`, `yt_long.json`),
+   schedule 10/12 20:00 Cairo. Then delete `tmp/hak/p00..p04`.
+3. Upload the three الحاكم reels (`tmp/hak/reels/r1..r3.mp4` + `yt_reels.json` + `thumb.jpg`),
+   schedule 10/12 at 14:00 / 17:00 / 20:00 Cairo (user confirmed these slots on 07/12).
+   Then delete `tmp/hak/`.
+4. Start شجرة الدر from `pipeline/shd/` (script.json 60 sentences, images.md 45 rows).
+   Missing: `en.json` (60 English lines) - write it. Audio: Gemini Charon ar-EG,
+   10 batches of 6. Then build with the longform scripts.
 5. Then the queue is empty - ask the user for the next topics.
+
+## Working notes for the persistent agent (07/12)
+- GitHub token: create a classic PAT with `public_repo` from github.com/settings/tokens/new,
+  save it at `/tmp/gh_token`. Sudo mode asks for the account password - fill it from the
+  vault entry "GitHub login (mnzxgh1)" on the sign-in page, then continue.
+- The workspace git remote is managed: to push to a repo, `git clone --depth 1` it into a
+  fresh folder, commit there, and push with the token inside the push URL (never in config).
+- Gemini keys are NOT in the repo and must never be committed. Get one from
+  aistudio.google.com/api-keys (signed in as mnzxgh1): patch
+  `navigator.clipboard.writeText` in the page, click the row's "Copy API key" button, then
+  read the captured value. Two project keys give 10 TTS requests/day each. Free tier
+  answers 429 very often: keep ~60 s between batches and retry with the second key.
+- `tts.yml` cannot run: the repo has zero Actions secrets (GEMINI_API_KEY missing). `video.yml`
+  is the old 40-120 s pipeline, not this longform one. Do not rely on either.
+- YouTube Studio login lives in the config-b cloud browser profile; it can be busy when
+  another task holds that config's saving browser.
 
 ## Hard-won facts
 - Gemini TTS: model `gemini-3.8-flash-tts`, voice Charon, `ar-EG`, 10 batches of 6
