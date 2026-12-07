@@ -1,0 +1,93 @@
+name: tts
+on:
+  workflow_dispatch:
+    inputs:
+      script:
+        description: "script json path from the repo root"
+        type: string
+        default: "pipeline/dsh/script.json"
+      slug:
+        description: "tag slug for the release"
+        type: string
+        default: "dsh-tts"
+      model:
+        description: "tts model id"
+        type: string
+        default: "gemini-3.8-flash-tts"
+permissions:
+  contents: write
+jobs:
+  tts:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - name: python packages
+        run: python3 -m pip install -q pillow numpy
+      - name: restore tts quota counter
+        uses: actions/cache@v4
+        with:
+          path: pipeline/quota_state.json
+          key: tts-quota-${{ github.run_id }}
+          restore-keys: tts-quota-
+      - name: episode script
+        env:
+          IN_SCRIPT: ${{ inputs.script }}
+        run: |
+          set -e
+          cp "$GITHUB_WORKSPACE/$IN_SCRIPT" script.json
+          python3 -c "import json;d=json.load(open('script.json'));print('title:',d['title']);print('sentences:',len(d['sentences']))"
+      - name: tts (Gemini, Charon, ar-EG)
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          IN_MODEL: ${{ inputs.model }}
+        run: |
+          set -e
+          if [ -z "$GEMINI_API_KEY" ]; then
+            echo "::error::no GEMINI_API_KEY secret"
+            exit 1
+          fi
+          python3 - "$IN_MODEL" <<'PY'
+          import json, sys
+          cfg = json.load(open("tts_gemini.json", encoding="utf-8"))
+          if sys.argv[1]:
+              cfg["model"] = sys.argv[1]
+          json.dump(cfg, open("tts_gemini.run.json", "w", encoding="utf-8"), ensure_ascii=False, indent=1)
+          print("model:", cfg["model"], "voice:", cfg["voice"], "lang:", cfg["language_code"])
+          PY
+          python3 tts_gemini.py --script script.json --config tts_gemini.run.json
+      - name: count wavs
+        run: |
+          python3 - <<'PY'
+          import glob, json, os
+          n = len(json.load(open("script.json"))["sentences"])
+          got = len(glob.glob("audio/*.wav"))
+          print("wavs", got, "of", n)
+          open("audio_count.txt", "w").write("%d %d" % (got, n))
+          PY
+      - name: zip narration
+        run: |
+          cd audio && zip -q -r ../narration.zip . && cd ..
+          ls -l narration.zip
+      - name: upload artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: narration
+          path: |
+            pipeline/narration.zip
+            pipeline/tts_report.md
+          if-no-files-found: warn
+      - name: release narration
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ inputs.slug }}
+        run: |
+          TAG="${SLUG}-${{ github.run_number }}"
+          cp pipeline/narration.zip narration.zip
+          gh release create "$TAG" narration.zip --title "$TAG" --notes "narration build ${{ github.sha }}"
+          echo "https://github.com/${{ github.repository }}/releases/download/$TAG/narration.zip"
