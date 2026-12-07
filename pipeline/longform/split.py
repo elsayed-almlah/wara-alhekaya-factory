@@ -1,7 +1,8 @@
-import json, wave, os
+import json, wave, os, sys
 import numpy as np
-SR=24000; BD="/tmp/dsh/tts"; OUT="/tmp/dsh/trim"
-sent=json.load(open('/tmp/dsh/script_fixed.json'))['sentences']
+BASE = sys.argv[1] if len(sys.argv) > 1 else "."
+SR=24000; BD=os.path.join(BASE,"tts"); OUT=os.path.join(BASE,"trim")
+sent=json.load(open(os.path.join(BASE,"script.json"),encoding="utf-8"))["sentences"]
 os.makedirs(OUT,exist_ok=True)
 def rd(p):
     with wave.open(p) as w:
