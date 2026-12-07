@@ -64,8 +64,8 @@ Steps that produced it (kept for the record, from `/tmp/hak`):
    schedule 10/12 at 14:00 / 17:00 / 20:00 Cairo (user confirmed these slots on 07/12).
    Then delete `tmp/hak/`.
 4. Start شجرة الدر from `pipeline/shd/` (script.json 60 sentences, images.md 45 rows).
-   Missing: `en.json` (60 English lines) - write it. Audio: Gemini Charon ar-EG,
-   10 batches of 6. Then build with the longform scripts.
+   `en.json` (60 English lines) is DONE (committed 07/12). Still needed: audio (Gemini
+   Charon ar-EG, 10 batches of 6) and the images, then build with the longform scripts.
 5. Then the queue is empty - ask the user for the next topics.
 
 ## Working notes for the persistent agent (07/12)
