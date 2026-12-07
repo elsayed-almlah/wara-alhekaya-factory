@@ -28,7 +28,7 @@ import sys
 import wave
 
 import numpy as np
-from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
+from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageFont
 
 W, H, FPS = 1920, 1080, 30
 SR = 48000
@@ -310,6 +310,30 @@ def _wrap(text, width=76):
     return out
 
 
+FONT_KUFI = "/usr/share/fonts/truetype/noto/NotoKufiArabic-Black.ttf"
+FONT_NASKH = "/usr/share/fonts/truetype/noto/NotoNaskhArabic-Bold.ttf"
+
+
+def _fit_lines(text, fontpath, sizes, maxw, maxlines=2):
+    """Largest font size that keeps `text` within maxlines lines of maxw px."""
+    lines = [text]
+    for size in sizes:
+        f = ImageFont.truetype(fontpath, size)
+        lines, cur = [], ""
+        for w in text.split():
+            cand = (cur + " " + w).strip()
+            if f.getlength(cand) <= maxw or not cur:
+                cur = cand
+            else:
+                lines.append(cur)
+                cur = w
+        if cur:
+            lines.append(cur)
+        if len(lines) <= maxlines and all(f.getlength(l) <= maxw for l in lines):
+            return size, lines
+    return sizes[-1], lines
+
+
 def step_subs():
     tl = json.load(open("build/timeline.json"))
     total = tl["total"]
@@ -332,13 +356,15 @@ def step_subs():
          "", "[Events]",
          "Format: Layer, Start, End, Style, Name, MarginL, MarginR, MarginV, Effect, Text"]
 
-    # intro card
-    L.append("Dialogue: 1,%s,%s,Title,,0,0,0,,{\\fad(500,400)\\pos(%d,%d)}%s"
-             % (_ts(0.6), _ts(INTRO - 0.2), W // 2, int(H * 0.44), SCRIPT["title"]))
+    # intro card - a single long line gets clipped at 1920 wide, so fit and wrap it
+    tsz, tlines = _fit_lines(SCRIPT["title"], FONT_KUFI, [96, 88, 80, 74, 68, 62], W - 280, 2)
+    L.append("Dialogue: 1,%s,%s,Title,,0,0,0,,{\\fad(500,400)\\pos(%d,%d)\\fs%d}%s"
+             % (_ts(0.6), _ts(INTRO - 0.2), W // 2, int(H * 0.40), tsz, "\\N".join(tlines)))
     sub = SCRIPT.get("subtitle", "")
     if sub:
-        L.append("Dialogue: 1,%s,%s,TitleSub,,0,0,0,,{\\fad(500,400)\\pos(%d,%d)}%s"
-                 % (_ts(1.2), _ts(INTRO - 0.2), W // 2, int(H * 0.60), sub))
+        ssz, slines = _fit_lines(sub, FONT_NASKH, [50, 46, 42, 38, 34], W - 280, 2)
+        L.append("Dialogue: 1,%s,%s,TitleSub,,0,0,0,,{\\fad(500,400)\\pos(%d,%d)\\fs%d}%s"
+                 % (_ts(1.2), _ts(INTRO - 0.2), W // 2, int(H * 0.66), ssz, "\\N".join(slines)))
     # english subtitles
     for s in tl["segments"]:
         body = "\\N".join(_wrap(s["en"]))
