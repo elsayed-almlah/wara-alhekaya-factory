@@ -80,3 +80,10 @@ python3 reels.py clips`, then `python3 reels.py final`.
   (b) Burning subs in chunks: a plain `-ss S -t L` restarts the ASS clock at 0 for every chunk and
       desyncs every chunk after the first. Use `setpts=PTS+S/TB,ass=...,setpts=PTS-S/TB`.
   STILL TO DO for 11/12: yt_long.json (title/description/chapters/credits from images.md), 3 reels, thumbnail.
+
+
+## تحديث 7/12 5:20 م — تغليف حلقة شجرة الدر
+- `tmp/shd/yt_long.json` اتعمل واترفع (كوميت cc3e8b9e42): 19 شابتر + 45 سطر حقوق من images.md + وصف 6159 حرف.
+- `tmp/shd/thumb.jpg` اتعمل واترفع (كوميت 23f2ab0b50): 1280x720، خلفية مسجد ابن طولون، عنوان «شجرة الدر» + سطر «حكمت مصر وماتت بالقباقيب». الخط NotoKufiArabic-Black؛ خد بالك: علامة «…» بتطلع مربع فاضي في الخط ده، فاستخدم فاصلة أو مسافة بدالها.
+- تايم لاين الشابترات محسوب من نسبة حروف كل جملة من إجمالي 60 جملة، مربوط بأقرب بداية كلام في full.mp4 (silencedetect). مش مأخوذ من timeline.json بتاع البناء — لو الوكيل اللي بنى الفيديو عنده الـtimeline، يتأكد من الأرقام.
+- الباقي لـ11/12: الريلز التلاتة بس.
