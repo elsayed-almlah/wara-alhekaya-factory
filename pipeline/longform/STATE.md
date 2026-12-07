@@ -23,7 +23,13 @@ Done: 45 images downloaded to `img/`, 10 TTS batches, `split.py` -> 60 trimmed s
 (597.5 s), `build_long.py trim scenes clips concat narration subs mix` - 47 clips,
 `build/video_raw.mp4` 593.6 s, `build/subs.ass` (81 lines), `build/mix.wav`.
 CONFIRMED FINISHED 07/12: the full 9:53 delivery exists at `/tmp/hak/build/delivery.mp4`
-(125.8 MB, 1920x1080, h264+aac). The narration tail was checked with volumedetect: the
+(125.8 MB, 1920x1080, h264+aac), **and it is also committed to this repo as five parts**
+`tmp/hak/p00..p04` (26,214,400 bytes each, last one 20,934,608; sha256 of every part was
+checked against the local file, all match). To rebuild the exact file without re-encoding:
+download p00..p04 from raw.githubusercontent.com and concatenate them in order
+(`cat p00 p01 p02 p03 p04 > delivery.mp4`). Use those parts directly for the browser
+upload - no rebuild needed. **Delete `tmp/hak/` after the long video is uploaded and
+scheduled.** The narration tail was checked with volumedetect: the
 audio after 590 s is pure silence (-91 dB), so nothing spoken was lost in the 3.8 s the
 mux trimmed. Do not re-encode it.
 
