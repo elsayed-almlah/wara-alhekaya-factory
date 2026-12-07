@@ -22,7 +22,12 @@ Working dir `/tmp/hak` (on the build box, not in the repo). Inputs are committed
 Done: 45 images downloaded to `img/`, 10 TTS batches, `split.py` -> 60 trimmed sentences
 (597.5 s), `build_long.py trim scenes clips concat narration subs mix` - 47 clips,
 `build/video_raw.mp4` 593.6 s, `build/subs.ass` (81 lines), `build/mix.wav`.
-Remaining (from `/tmp/hak`):
+CONFIRMED FINISHED 07/12: the full 9:53 delivery exists at `/tmp/hak/build/delivery.mp4`
+(125.8 MB, 1920x1080, h264+aac). The narration tail was checked with volumedetect: the
+audio after 590 s is pure silence (-91 dB), so nothing spoken was lost in the 3.8 s the
+mux trimmed. Do not re-encode it.
+
+Steps that produced it (kept for the record, from `/tmp/hak`):
 1. `python3 chunk_enc.py I TOTAL` for I = 0..N-1, TOTAL = `total` in `build/timeline.json`
    (597.47) - roughly 8 chunks, ~75 s each.
 2. stitch the chunks with `build/ch/list.txt` and mux `build/mix.wav` -> `build/delivery.mp4`
@@ -33,6 +38,16 @@ Remaining (from `/tmp/hak`):
    tags). Take the credits from the `source` and `license` columns of `pipeline/hak/images.md`;
    add the artist with one Commons API call per file if it is missing.
 5. Upload + schedule the long video for 10/12 20:00 Cairo, reels 14:00 / 17:00 / 20:00.
+
+## Checklist for the morning of 08/12 (in this order)
+1. Upload the three memnon reels from `tmp/mmn/` (r1, r2, r3 + thumb.jpg + yt_reels.json),
+   schedule 09/12 at 14:00 / 17:00 / 20:00 Cairo. Then delete `tmp/mmn/`.
+2. Thumbnail for الحاكم بأمر الله (1280x720, a landscape image of the al-Hakim mosque,
+   gold Noto Kufi title) - `build/delivery.mp4` is already finished at `/tmp/hak/build/`.
+3. Upload + schedule الحاكم بأمر الله long video for 10/12 20:00 Cairo, reels 14:00 / 17:00 / 20:00.
+4. Start شجرة الدر (inputs now in `pipeline/shd/`: script.json 60 sentences, images.md 45 rows;
+   the English subtitle file still has to be written).
+5. Then the queue is empty - ask the user for the next topics.
 
 ## Hard-won facts
 - Gemini TTS: model `gemini-3.8-flash-tts`, voice Charon, `ar-EG`, 10 batches of 6
