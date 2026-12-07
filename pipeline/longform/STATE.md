@@ -74,6 +74,12 @@ Steps that produced it (kept for the record, from `/tmp/hak`):
   vault entry "GitHub login (mnzxgh1)" on the sign-in page, then continue.
 - The workspace git remote is managed: to push to a repo, `git clone --depth 1` it into a
   fresh folder, commit there, and push with the token inside the push URL (never in config).
+- شجرة الدر (07/12, بعد الظهر): `pipeline/shd/en.json` مكتوب ومرفوع. الصور الـ45 اتنزّلت
+  في صندوق الوكيل (102 ميجا، صفر فشل) — لو الصندوق اتغيّر، أعِد التنزيل:
+  `PACE=3 python3 fetch2.py pipeline/shd/images.md img` (حوالي 4 دقايق). الصوت: b01 وb02
+  خلصوا، الباقي (3..10) لسه.
+- **معدل Gemini TTS الحقيقي**: طلب واحد كل ~55-60 ثانية لكل مفتاح. أي محاولة أسرع بترجع 429
+  وكل 429 بتطوّل الانتظار. الطريقة اللي بتنجح: انتظر 55 ثانية بين كل طلبين، وبدّل المفتاح.
 - Gemini keys are NOT in the repo and must never be committed. Get one from
   aistudio.google.com/api-keys (signed in as mnzxgh1): patch
   `navigator.clipboard.writeText` in the page, click the row's "Copy API key" button, then
