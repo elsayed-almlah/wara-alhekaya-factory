@@ -13,10 +13,12 @@ ffmpeg, python3 (PIL, numpy), and the Noto Arabic fonts in
 - `en.json` - `{"en": [60 English lines]}` burned in as subtitles.
 
 ## Steps (working dir = the episode folder)
-1. `python3 /path/tts_gen.py 1 2 3 ... 10` - Gemini TTS, 10 batches of 6 sentences,
+1. `BASE=$PWD python3 /path/tts_gen.py 1 2 3 ... 10` - Gemini TTS, 10 batches of 6 sentences,
    voice Charon, `ar-EG`, model `gemini-3.8-flash-tts`, one key per project
-   (free tier = 10 requests/day/project). Writes `tts/b01..b10.wav`.
-2. `python3 split.py` - split each batch on silence into `trim/s01..s60.wav`.
+   (free tier = 10 requests/day/project). Writes `tts/b01..b10.wav`. Key file via
+   `KEYFILE=/tmp/gemini_key2` when the first project is out of quota. Batches already
+   done are skipped, so re-running only retries what is missing.
+2. `python3 /path/split.py $PWD` - split each batch on silence into `trim/s01..s60.wav`.
 3. Resample to 48k mono into `build/tts/sNN.wav`, then
    `python3 build_long.py trim` - trims silence, writes `build/timeline.json`.
 4. `python3 build_long.py scenes` - 1920x1080 stills, alternating cover / framed.
@@ -72,3 +74,14 @@ next morning; the long video for the day after stays scheduled.
 
 ## Schedule that the channel runs on
 Long video 20:00 Cairo, reels 14:00 / 17:00 / 20:00 Cairo, every day.
+
+## Approved topic queue (5, in order)
+1. توت عنخ آمون - done
+2. دنشواي - done
+3. تمثالا ممنون - done (last one executed, 07/12)
+4. الحاكم بأمر الله - **next to produce** (long video for 10/12)
+5. شجرة الدر - after that; script and image table already exist
+
+The queue is exactly these five. حتشبسوت is not in it (it was an early pilot
+episode and its script is only 8 sentences). Do not add or reorder topics
+without the user.
