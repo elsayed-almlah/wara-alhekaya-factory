@@ -9,9 +9,9 @@ def img_for(i):
     for sc in tl["scenes"]:
         if sc["a"]<=i<=sc["b"]: return sc["img"]
     return tl["scenes"][-1]["img"]
-REELS={"r1":{"s":[30,31,32,33],"hook":"أشياء عجيبة"},
-       "r2":{"s":[39,40,41,42],"hook":"لعنة الفراعنة"},
-       "r3":{"s":[53,54,55,56],"hook":"الحقيقة اللي محدش قالها"}}
+REELS={"r1":{"s":[3,4,5,6],"hook":"حجر كان بيغني"},
+       "r2":{"s":[13,14,15,16],"hook":"الصوت اللي سمعوه"},
+       "r3":{"s":[25,26,27,28],"hook":"الإمبراطور اللي خنق الصوت"}}
 GAP=0.30
 def run(c): subprocess.run(c,check=True)
 def build(rid):
