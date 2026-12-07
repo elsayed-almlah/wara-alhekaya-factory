@@ -15,7 +15,7 @@ Publish without asking; no day may pass without a release. Everything free, no p
    with `tmp/mmn/thumb.jpg` and the titles in `tmp/mmn/yt_reels.json`; schedule 09/12 at
    14:00 / 17:00 / 20:00 Cairo. Then delete `tmp/mmn/`.
 2. **الحاكم بأمر الله long video** - everything is in the repo and needs no rebuilding:
-   - video: `tmp/hak/p00..p04` (five parts, 26,214,400 bytes each, last 20,920,582; sha256 of
+   - video: `tmp/hak/p00..p04` (five parts, 26,214,400 bytes each, last 20,362,581; sha256 of
      every part verified against the original). Rebuild with
      `cat p00 p01 p02 p03 p04 > delivery.mp4`, or feed the parts straight to the browser upload.
    - thumbnail: `tmp/hak/thumb.jpg` (1280x720)
@@ -35,7 +35,7 @@ sentences, 564.8 s) -> `build_long.py trim scenes clips concat narration subs mi
 `build/video_raw.mp4` 593.6 s, `build/subs.ass` 81 lines) -> `chunk_enc.py I 597.47` for I = 0..6
 (90 s chunks, ~43 s each) -> stitch `build/ch/list.txt` (**absolute paths**, the concat demuxer
 resolves relative to the list file) -> mux with `build/mix.wav` -> `build/delivery.mp4`
-125,778,182 bytes, 593.7 s, 1920x1080 h264+aac.
+125,220,181 bytes, 593.7 s, 1920x1080 h264+aac.
 The narration tail was checked with volumedetect: audio after 590 s is pure silence (-91 dB), so
 the 3.8 s `-shortest` trims is trailing silence, not speech. Do not re-encode it.
 Intro card: the first cut drew the whole title on one 112 px line and libass clipped it at both
@@ -51,6 +51,10 @@ python3 reels.py clips`, then `python3 reels.py final`.
 - GitHub token `/tmp/gh_token` is `public_repo` only. Workflow files must be edited in the
   browser UI, not through the API. Large files: split into 26,214,400-byte parts.
 - Wikimedia: descriptive User-Agent + 3 s pace (fetch2.py). Browser UAs get 429.
+- fetch2.py **skips any file that already exists**, so if you fix a row in images.md after a
+  first run, delete that image first or it keeps the old picture. This bit us once: scene 13
+  showed a modern school building next to the Ibn al-Haytham line. It is now an Islamic
+  astrolabe, and chunks 1 was re-encoded.
 - YouTube: browser uploads cap at 26,214,400 bytes; split into `tmp/<slug>/` parts and
   re-assemble in the page from raw.githubusercontent.com. The channel also has a daily upload
   cap of ~9-10 videos («تم بلوغ الحد الأقصى اليومي»); reels that miss it go up the next morning.
