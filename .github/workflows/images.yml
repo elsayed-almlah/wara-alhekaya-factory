@@ -1,0 +1,55 @@
+name: images
+on:
+  workflow_dispatch:
+    inputs:
+      images:
+        description: "images.md path from the repo root"
+        type: string
+        default: "pipeline/dsh/images.md"
+      count:
+        description: "how many images (0 = all)"
+        type: string
+        default: "0"
+      slug:
+        description: "release tag slug"
+        type: string
+        default: "dsh-img"
+permissions:
+  contents: write
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    defaults:
+      run:
+        working-directory: pipeline
+    steps:
+      - uses: actions/checkout@v4
+      - name: inputs
+        env:
+          IN_IMAGES: ${{ inputs.images }}
+        run: |
+          set -e
+          cp "$GITHUB_WORKSPACE/$IN_IMAGES" images.md
+          wc -l images.md
+      - name: download images
+        env:
+          IMAGE_COUNT: ${{ inputs.count }}
+        run: |
+          python3 fetch_images.py
+          ls img/raw | wc -l
+          du -sh img/raw
+      - name: zip
+        run: |
+          cd img/raw && zip -q -r ../../images.zip . && cd ../..
+          ls -l images.zip
+      - name: release
+        working-directory: .
+        env:
+          GH_TOKEN: ${{ github.token }}
+          SLUG: ${{ inputs.slug }}
+        run: |
+          TAG="${SLUG}-${{ github.run_number }}"
+          cp pipeline/images.zip images.zip
+          gh release create "$TAG" images.zip --title "$TAG" --notes "images ${{ github.sha }}"
+          echo "https://github.com/${{ github.repository }}/releases/download/$TAG/images.zip"
