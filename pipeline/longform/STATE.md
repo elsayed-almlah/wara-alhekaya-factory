@@ -68,3 +68,15 @@ python3 reels.py clips`, then `python3 reels.py final`.
 - 07/12 14:25 Cairo: r2.mp4 and r3.mp4 re-encoded with a soft dark band behind the hook
   (contrast fix asked by main). New sizes r2 4,871,368 / r3 4,700,612; durations unchanged
   (37.24 / 40.80); audio untouched. Hook text redrawn in the same RHook style.
+
+- 07/12 14:50 Cairo: شجرة الدر (episode for 11/12) long video BUILT and verified.
+  build/delivery.mp4 = 202,590,791 bytes, 677.65 s (11:17), 1920x1080, h264+aac 48k stereo.
+  Committed as tmp/shd/p00..p07 (26,214,400 x7 + 19,089,991); every part verified by git blob sha1.
+  Chain: split.py (60 sentences, 645.0 s narration) -> build_long trim -> scenes (45) -> clips (47)
+  -> concat -> narration -> mix -> subs -> video.
+  TWO PIPELINE TRAPS, both hit and worked around:
+  (a) split.py writes 24 kHz wavs but build_long.py hardcodes SR=48000, so durations come out halved
+      and the audio plays at double speed. Resample build/tts/sNN.wav to 48 kHz before `trim`.
+  (b) Burning subs in chunks: a plain `-ss S -t L` restarts the ASS clock at 0 for every chunk and
+      desyncs every chunk after the first. Use `setpts=PTS+S/TB,ass=...,setpts=PTS-S/TB`.
+  STILL TO DO for 11/12: yt_long.json (title/description/chapters/credits from images.md), 3 reels, thumbnail.
