@@ -64,3 +64,7 @@ python3 reels.py clips`, then `python3 reels.py final`.
 - Thumbnails: crop 16:9, darken the bottom with a numpy row multiplier (PIL alpha_composite
   does nothing here), Noto Kufi Arabic Black for the gold title, and never use the "…"
   character - the font renders it as an empty box.
+
+- 07/12 14:25 Cairo: r2.mp4 and r3.mp4 re-encoded with a soft dark band behind the hook
+  (contrast fix asked by main). New sizes r2 4,871,368 / r3 4,700,612; durations unchanged
+  (37.24 / 40.80); audio untouched. Hook text redrawn in the same RHook style.
